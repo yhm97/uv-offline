@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# shellcheck shell=bash disable=SC2015,SC2016
+# SC2015: assert helper 用 A && B || C 模式(B 总返回 0,C 不会在 A true 时误执行)
+# SC2016: assert_contains 搜索串故意用单引号(搜索字面量 $UV_HOME 等,不展开)
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT="$(cd "$HERE/.." && pwd)"
