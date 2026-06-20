@@ -40,3 +40,7 @@ if [[ ! -f "$FROM/uv" ]]; then
   exit 1
 fi
 install -m 0755 "$FROM/uv" "$PREFIX/bin/uv"
+
+# 复制离线源(目录缺失则跳过)
+[[ -d "$FROM/python-mirror" ]] && cp -r "$FROM/python-mirror/." "$PREFIX/python-mirror/"
+[[ -d "$FROM/local-pypi"    ]] && cp -r "$FROM/local-pypi/."    "$PREFIX/local-pypi/"

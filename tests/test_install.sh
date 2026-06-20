@@ -69,6 +69,15 @@ test_uv_deployed() {
   rm -rf "$tmp"
 }
 
+test_mirrors_copied() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  assert_exists "$tmp/uv/python-mirror/cpython-3.12.4-x86_64-unknown-linux-gnu-install_only.tar.gz"
+  assert_exists "$tmp/uv/local-pypi/foo-1.0-py3-none-any.whl"
+  rm -rf "$tmp"
+}
+
 # 运行所有 test_* 函数
 for fn in $(declare -F | awk '{print $3}' | grep '^test_'); do "$fn"; done
 echo "----"; echo "PASS=$PASS FAIL=$FAIL"
