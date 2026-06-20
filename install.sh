@@ -44,3 +44,65 @@ install -m 0755 "$FROM/uv" "$PREFIX/bin/uv"
 # 复制离线源(目录缺失则跳过,不报错;用 if 守卫避免 set -e 下退出码 1)
 if [[ -d "$FROM/python-mirror" ]]; then cp -r "$FROM/python-mirror/." "$PREFIX/python-mirror/"; fi
 if [[ -d "$FROM/local-pypi"    ]]; then cp -r "$FROM/local-pypi/."    "$PREFIX/local-pypi/"; fi
+
+# 生成 uv.env(quoted heredoc 保持 $UV_HOME 等 source 时展开,仅占位符替换为绝对 prefix)
+cat > "$PREFIX/uv.env" <<'UVENV'
+# ~/uv/uv.env — uv 离线统一目录激活文件
+# 要求:uv >= 0.11.16(用到 UV_NO_SYSTEM_CONFIG / UV_ASTRAL_MIRROR_URL)
+# 用法:
+#   ~/.bashrc 末尾追加:  [ -f "$HOME/uv/uv.env" ] && . "$HOME/uv.env"
+#   crontab 每条命令:    * * * * * . /abs/path/uv.env && uv run ...
+#
+# install.sh 已把下方 UV_HOME 默认值替换为实际 --prefix 的绝对路径。
+
+# ── 基础路径(单点定义,整体迁移只改此处)──────────────────────
+UV_HOME="${UV_HOME:-__UV_HOME_DEFAULT__}"
+export UV_HOME
+
+# ── PATH 注入(幂等,重复 source 不膨胀)──────────────────────
+case ":$PATH:" in *":$UV_HOME/bin:"*) ;; *) PATH="$UV_HOME/bin:$PATH";; esac
+case ":$PATH:" in *":$UV_HOME/tool-bin:"*) ;; *) PATH="$UV_HOME/tool-bin:$PATH";; esac
+export PATH
+
+# ── 缓存与数据目录(全部收纳于 $UV_HOME)──────────────────────
+export UV_CACHE_DIR="$UV_HOME/cache"
+export UV_TOOL_DIR="$UV_HOME/tools"
+export UV_TOOL_BIN_DIR="$UV_HOME/tool-bin"
+export UV_PYTHON_INSTALL_DIR="$UV_HOME/python"
+export UV_PYTHON_CACHE_DIR="$UV_HOME/python-cache"
+export UV_CONFIG_FILE="$UV_HOME/conf/uv.toml"
+
+# ── 可选:python3.x 命令符号链接(三行成组,一同取消注释即生效)──
+# export UV_PYTHON_BIN_DIR="$UV_HOME/python-bin"
+# export UV_PYTHON_INSTALL_BIN=true
+# case ":$PATH:" in *":$UV_HOME/python-bin:"*) ;; *) PATH="$UV_HOME/python-bin:$PATH";; esac && export PATH
+
+# ── Python 偏好:只用托管 Python,不碰系统 Python ─────────────
+export UV_PYTHON_PREFERENCE="only-managed"
+export UV_PYTHON_DOWNLOADS="manual"      # 禁止自动下载,显式 uv python install
+
+# ── 离线源:本地 file:// Python 构建镜像 ──────────────────────
+export UV_PYTHON_INSTALL_MIRROR="file://$UV_HOME/python-mirror"
+# 本地 PyPI(find-links flat 目录,多架构 wheel 可混放)
+export UV_FIND_LINKS="$UV_HOME/local-pypi"
+# 纯离线模式:禁止任何网络访问
+# 注意:启用下方任一内部镜像 URL 时,必须注释掉此行
+export UV_OFFLINE=true
+
+# ── 镜像/内部源覆盖(预留,默认注释)──────────────────────────
+# 取消注释并填写内部镜像后,务必同时注释掉上面的 UV_OFFLINE
+# export UV_DEFAULT_INDEX="https://internal-mirror/pypi/simple"
+# export UV_ASTRAL_MIRROR_URL="https://internal-mirror/astral"
+# export UV_INSTALLER_GITHUB_BASE_URL="https://internal-mirror/github"
+
+# ── 凭据:.netrc(内部镜像认证)──────────────────────────────
+export NETRC="$UV_HOME/conf/.netrc"
+
+# ── 隔离:不读系统级配置,不让 uv 自改 PATH ──────────────────
+export UV_NO_SYSTEM_CONFIG=true
+export UV_NO_MODIFY_PATH=true
+UVENV
+
+# 占位符替换为绝对 prefix(用 | 作分隔,prefix 路径假定不含 |)
+sed -i "s|__UV_HOME_DEFAULT__|$PREFIX|g" "$PREFIX/uv.env"
+chmod 0644 "$PREFIX/uv.env"

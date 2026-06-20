@@ -99,6 +99,51 @@ UV
   rm -rf "$tmp"
 }
 
+test_uvenv_content() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  local f="$tmp/uv/uv.env"
+  assert_exists "$f"
+  # UV_HOME 默认值是绝对路径
+  assert_contains "$f" '"${UV_HOME:-'"$tmp"'/uv}"'
+  # 关键变量逐项
+  assert_contains "$f" 'export UV_CACHE_DIR="$UV_HOME/cache"'
+  assert_contains "$f" 'export UV_TOOL_DIR="$UV_HOME/tools"'
+  assert_contains "$f" 'export UV_TOOL_BIN_DIR="$UV_HOME/tool-bin"'
+  assert_contains "$f" 'export UV_PYTHON_INSTALL_DIR="$UV_HOME/python"'
+  assert_contains "$f" 'export UV_PYTHON_CACHE_DIR="$UV_HOME/python-cache"'
+  assert_contains "$f" 'export UV_CONFIG_FILE="$UV_HOME/conf/uv.toml"'
+  assert_contains "$f" 'export UV_PYTHON_PREFERENCE="only-managed"'
+  assert_contains "$f" 'export UV_PYTHON_DOWNLOADS="manual"'
+  assert_contains "$f" 'export UV_PYTHON_INSTALL_MIRROR="file://$UV_HOME/python-mirror"'
+  assert_contains "$f" 'export UV_FIND_LINKS="$UV_HOME/local-pypi"'
+  assert_contains "$f" 'export UV_OFFLINE=true'
+  assert_contains "$f" 'export NETRC="$UV_HOME/conf/.netrc"'
+  assert_contains "$f" 'export UV_NO_SYSTEM_CONFIG=true'
+  assert_contains "$f" 'export UV_NO_MODIFY_PATH=true'
+  # 镜像 URL 默认注释
+  assert_contains "$f" '# export UV_DEFAULT_INDEX='
+  assert_contains "$f" '# export UV_ASTRAL_MIRROR_URL='
+  assert_contains "$f" '# export UV_INSTALLER_GITHUB_BASE_URL='
+  # python-bin 三行成组注释
+  assert_contains "$f" '# export UV_PYTHON_BIN_DIR="$UV_HOME/python-bin"'
+  assert_contains "$f" '# export UV_PYTHON_INSTALL_BIN=true'
+  assert_contains "$f" '# case ":$PATH:" in *":$UV_HOME/python-bin:"*) ;; *) PATH="$UV_HOME/python-bin:$PATH";; esac && export PATH'
+  # PATH 幂等 case 存在
+  assert_contains "$f" 'case ":$PATH:" in *":$UV_HOME/bin:"*) ;; *) PATH="$UV_HOME/bin:$PATH";; esac'
+  assert_contains "$f" 'case ":$PATH:" in *":$UV_HOME/tool-bin:"*) ;; *) PATH="$UV_HOME/tool-bin:$PATH";; esac'
+  rm -rf "$tmp"
+}
+
+test_prefix_relative_absolutized() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  ( cd "$tmp" && "./pkg/install.sh" --prefix "myuv" --from "$tmp/pkg" >/dev/null 2>&1 )
+  assert_contains "$tmp/myuv/uv.env" '"${UV_HOME:-'"$tmp"'/myuv}"'
+  rm -rf "$tmp"
+}
+
 # 运行所有 test_* 函数
 for fn in $(declare -F | awk '{print $3}' | grep '^test_'); do "$fn"; done
 echo "----"; echo "PASS=$PASS FAIL=$FAIL"
