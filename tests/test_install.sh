@@ -59,6 +59,16 @@ test_subdirs() {
   rm -rf "$tmp"
 }
 
+test_uv_deployed() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  assert_exists "$tmp/uv/bin/uv"
+  assert_executable "$tmp/uv/bin/uv"
+  assert_eq "$(cat "$tmp/uv/bin/uv")" "$(cat "$tmp/pkg/uv")"
+  rm -rf "$tmp"
+}
+
 # 运行所有 test_* 函数
 for fn in $(declare -F | awk '{print $3}' | grep '^test_'); do "$fn"; done
 echo "----"; echo "PASS=$PASS FAIL=$FAIL"

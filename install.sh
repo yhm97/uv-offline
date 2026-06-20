@@ -22,8 +22,21 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# 绝对化 --prefix:展开 ~,非绝对路径则前缀 $PWD
+PREFIX="${PREFIX/#\~/$HOME}"
+case "$PREFIX" in
+  /*) ;;
+  *)  PREFIX="$PWD/$PREFIX";;
+esac
+
 mkdir -p "$PREFIX"
 SUBDIRS=(bin cache python python-bin python-cache python-mirror tools tool-bin local-pypi conf)
 for d in "${SUBDIRS[@]}"; do
   mkdir -p "$PREFIX/$d"
 done
+
+if [[ ! -f "$FROM/uv" ]]; then
+  echo "错误: $FROM/uv 不存在" >&2
+  exit 1
+fi
+install -m 0755 "$FROM/uv" "$PREFIX/bin/uv"
