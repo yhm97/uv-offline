@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# uv 离线统一目录安装脚本(自包含,内嵌 uv.env/uv.toml/.netrc 模板)
+set -euo pipefail
+
+PREFIX="$HOME/uv"
+FROM="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+usage() {
+  cat <<EOF
+用法: $0 [--prefix <dir>] [--from <pkg-dir>]
+  --prefix  安装目标目录,默认 \$HOME/uv
+  --from    迁移包目录(含 uv/python-mirror/local-pypi),默认脚本所在目录
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --prefix) PREFIX="$2"; shift 2;;
+    --from)   FROM="$2"; shift 2;;
+    -h|--help) usage; exit 0;;
+    *) echo "未知参数: $1" >&2; usage; exit 1;;
+  esac
+done
+
+mkdir -p "$PREFIX"
