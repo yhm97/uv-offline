@@ -41,6 +41,6 @@ if [[ ! -f "$FROM/uv" ]]; then
 fi
 install -m 0755 "$FROM/uv" "$PREFIX/bin/uv"
 
-# 复制离线源(目录缺失则跳过)
-[[ -d "$FROM/python-mirror" ]] && cp -r "$FROM/python-mirror/." "$PREFIX/python-mirror/"
-[[ -d "$FROM/local-pypi"    ]] && cp -r "$FROM/local-pypi/."    "$PREFIX/local-pypi/"
+# 复制离线源(目录缺失则跳过,不报错;用 if 守卫避免 set -e 下退出码 1)
+if [[ -d "$FROM/python-mirror" ]]; then cp -r "$FROM/python-mirror/." "$PREFIX/python-mirror/"; fi
+if [[ -d "$FROM/local-pypi"    ]]; then cp -r "$FROM/local-pypi/."    "$PREFIX/local-pypi/"; fi

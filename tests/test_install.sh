@@ -78,6 +78,27 @@ test_mirrors_copied() {
   rm -rf "$tmp"
 }
 
+test_mirrors_skipped_when_absent() {
+  local tmp; tmp="$(mktemp -d)"
+  # 最小 fixture:只有 uv 和 install.sh,无 python-mirror/local-pypi
+  mkdir -p "$tmp/pkg"
+  cat > "$tmp/pkg/uv" <<'UV'
+#!/usr/bin/env bash
+echo "uv 0.11.16"
+UV
+  chmod +x "$tmp/pkg/uv"
+  cp "$PROJECT/install.sh" "$tmp/pkg/install.sh"
+  chmod +x "$tmp/pkg/install.sh"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >"$tmp/out.log" 2>&1
+  assert_eq "$?" "0"
+  assert_exists "$tmp/uv/python-mirror"
+  assert_exists "$tmp/uv/local-pypi"
+  # 目录为空(ls -A 无输出)
+  [[ -z "$(ls -A "$tmp/uv/python-mirror")" ]] && { echo "PASS: empty python-mirror"; PASS=$((PASS+1)); } || { echo "FAIL: empty python-mirror"; FAIL=$((FAIL+1)); }
+  [[ -z "$(ls -A "$tmp/uv/local-pypi")" ]] && { echo "PASS: empty local-pypi"; PASS=$((PASS+1)); } || { echo "FAIL: empty local-pypi"; FAIL=$((FAIL+1)); }
+  rm -rf "$tmp"
+}
+
 # 运行所有 test_* 函数
 for fn in $(declare -F | awk '{print $3}' | grep '^test_'); do "$fn"; done
 echo "----"; echo "PASS=$PASS FAIL=$FAIL"
