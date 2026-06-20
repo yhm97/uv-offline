@@ -56,7 +56,7 @@ cat > "$PREFIX/uv.env" <<'UVENV'
 # ~/uv/uv.env — uv 离线统一目录激活文件
 # 要求:uv >= 0.11.16(用到 UV_NO_SYSTEM_CONFIG / UV_ASTRAL_MIRROR_URL)
 # 用法:
-#   ~/.bashrc 末尾追加:  [ -f "$HOME/uv/uv.env" ] && . "$HOME/uv.env"
+#   ~/.bashrc 末尾追加:  [ -f "$HOME/uv/uv.env" ] && . "$HOME/uv/uv.env"
 #   crontab 每条命令:    * * * * * . /abs/path/uv.env && uv run ...
 #
 # install.sh 已把下方 UV_HOME 默认值替换为实际 --prefix 的绝对路径。
@@ -164,3 +164,6 @@ if [[ -n "$VER" ]]; then
 else
   echo "警告: 无法解析 uv 版本,跳过版本校验" >&2
 fi
+
+# 列出镜像可用 Python 版本(便利输出,失败不阻塞)
+"$PREFIX/bin/uv" python list 2>/dev/null || true
