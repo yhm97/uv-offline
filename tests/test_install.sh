@@ -144,6 +144,47 @@ test_prefix_relative_absolutized() {
   rm -rf "$tmp"
 }
 
+test_uvtoml() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  assert_exists "$tmp/uv/conf/uv.toml"
+  assert_contains "$tmp/uv/conf/uv.toml" "uv 配置文件"
+  rm -rf "$tmp"
+}
+
+test_netrc_created() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  assert_exists "$tmp/uv/conf/.netrc"
+  assert_contains "$tmp/uv/conf/.netrc" "machine"
+  rm -rf "$tmp"
+}
+
+test_netrc_perm() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  assert_perm "$tmp/uv/conf/.netrc" "600"
+  rm -rf "$tmp"
+}
+
+test_netrc_skip_on_rerun() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  # 用户填入真实凭据
+  printf 'machine real.example.com\n  login alice\n  password secret\n' > "$tmp/uv/conf/.netrc"
+  chmod 600 "$tmp/uv/conf/.netrc"
+  # 重跑安装
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  # 用户凭据必须保留
+  assert_contains "$tmp/uv/conf/.netrc" "secret"
+  assert_not_contains "$tmp/uv/conf/.netrc" "# machine"
+  rm -rf "$tmp"
+}
+
 # 运行所有 test_* 函数
 for fn in $(declare -F | awk '{print $3}' | grep '^test_'); do "$fn"; done
 echo "----"; echo "PASS=$PASS FAIL=$FAIL"

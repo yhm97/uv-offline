@@ -106,3 +106,24 @@ UVENV
 # 占位符替换为绝对 prefix(用 | 作分隔,prefix 路径假定不含 |)
 sed -i "s|__UV_HOME_DEFAULT__|$PREFIX|g" "$PREFIX/uv.env"
 chmod 0644 "$PREFIX/uv.env"
+
+# 生成 uv.toml(最小模板)
+cat > "$PREFIX/conf/uv.toml" <<'UVTOML'
+# uv 配置文件 — 离线部署默认无需配置,环境变量已在 uv.env 中设置
+# 如需项目级覆盖,在此追加顶层键,例如:
+#   link-mode = "copy"
+#   compile-bytecode = true
+UVTOML
+
+# 生成 .netrc(已存在则跳过,不覆盖用户凭据)
+if [[ -f "$PREFIX/conf/.netrc" ]]; then
+  echo "保留现有 .netrc(未覆盖)"
+else
+  cat > "$PREFIX/conf/.netrc" <<'NETRC'
+# 内部镜像凭据模板 — 填入后取消注释(本行可删)
+# machine internal-mirror.example.com
+#   login <user>
+#   password <token>
+NETRC
+  chmod 600 "$PREFIX/conf/.netrc"
+fi
