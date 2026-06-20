@@ -127,3 +127,34 @@ else
 NETRC
   chmod 600 "$PREFIX/conf/.netrc"
 fi
+
+# ── 用法提示 ──────────────────────────────────────────────
+cat <<EOF
+
+安装完成: $PREFIX
+
+1. ~/.bashrc 末尾追加一行:
+   [ -f "$PREFIX/uv.env" ] && . "$PREFIX/uv.env"
+
+2. crontab 用法(绝对路径,不依赖 bashrc):
+   0 3 * * * . $PREFIX/uv.env && uv run /opt/app/job.py
+
+3. 安装托管 Python(从本地镜像,不联网):
+   . $PREFIX/uv.env && uv python install 3.12
+
+4. 验证离线装包:
+   . $PREFIX/uv.env && uv pip install --offline -r reqs.txt
+EOF
+
+# ── uv 版本自检(≥ 0.11.16)──────────────────────────────
+MIN="0.11.16"
+VER="$("$PREFIX/bin/uv" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+if [[ -n "$VER" ]]; then
+  if printf '%s\n%s\n' "$MIN" "$VER" | sort -VC; then
+    echo "版本校验通过: uv $VER >= $MIN"
+  else
+    echo "警告: uv $VER < $MIN,UV_NO_SYSTEM_CONFIG / UV_ASTRAL_MIRROR_URL 将失效,隔离性破坏" >&2
+  fi
+else
+  echo "警告: 无法解析 uv 版本,跳过版本校验" >&2
+fi

@@ -185,6 +185,35 @@ test_netrc_skip_on_rerun() {
   rm -rf "$tmp"
 }
 
+test_hints_printed() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >"$tmp/out.log" 2>&1
+  assert_contains "$tmp/out.log" '[ -f "'"$tmp"'/uv/uv.env" ] && . "'"$tmp"'/uv/uv.env"'
+  assert_contains "$tmp/out.log" 'crontab'
+  assert_contains "$tmp/out.log" 'uv python install'
+  rm -rf "$tmp"
+}
+
+test_version_ok() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"   # fake uv = 0.11.16
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >"$tmp/out.log" 2>"$tmp/err.log"
+  assert_contains "$tmp/out.log" "版本校验通过"
+  assert_not_contains "$tmp/err.log" "警告"
+  rm -rf "$tmp"
+}
+
+test_version_warns_old() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture_old_uv "$tmp"   # fake uv = 0.10.0
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >"$tmp/out.log" 2>"$tmp/err.log"
+  assert_contains "$tmp/err.log" "警告"
+  assert_contains "$tmp/err.log" "0.10.0"
+  assert_contains "$tmp/err.log" "UV_NO_SYSTEM_CONFIG"
+  rm -rf "$tmp"
+}
+
 # 运行所有 test_* 函数
 for fn in $(declare -F | awk '{print $3}' | grep '^test_'); do "$fn"; done
 echo "----"; echo "PASS=$PASS FAIL=$FAIL"
