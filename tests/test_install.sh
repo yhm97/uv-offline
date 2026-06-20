@@ -232,6 +232,44 @@ test_uvenv_backup_on_rerun() {
   rm -rf "$tmp"
 }
 
+test_idempotent_rerun() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  # 记录首次 uv.env 与 uv 二进制指纹
+  local h1; h1="$(md5sum "$tmp/uv/uv.env" | awk '{print $1}')"
+  local h2; h2="$(md5sum "$tmp/uv/bin/uv" | awk '{print $1}')"
+  # 重跑两次
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  assert_eq "$h1" "$(md5sum "$tmp/uv/uv.env" | awk '{print $1}')"
+  assert_eq "$h2" "$(md5sum "$tmp/uv/bin/uv" | awk '{print $1}')"
+  rm -rf "$tmp"
+}
+
+test_uvenv_sourceable() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  # 在干净 shell 中 source uv.env,验证关键变量生效且 uv 在 PATH
+  bash -c '
+    set -e
+    . "'"$tmp"'/uv/uv.env"
+    [[ "$UV_HOME" == "'"$tmp"'/uv" ]] || exit 11
+    [[ "$UV_CACHE_DIR" == "'"$tmp"'/uv/cache" ]] || exit 12
+    [[ "$UV_OFFLINE" == "true" ]] || exit 13
+    [[ "$UV_NO_SYSTEM_CONFIG" == "true" ]] || exit 14
+    [[ -x "$UV_HOME/bin/uv" ]] || exit 15
+    command -v uv >/dev/null || exit 16
+    # PATH 幂等:再 source 一次,bin 路径只出现一次
+    . "'"$tmp"'/uv/uv.env"
+    n=$(echo ":$PATH:" | tr ":" "\n" | grep -cx "'"$tmp"'/uv/bin")
+    [[ "$n" -eq 1 ]] || exit 17
+  '
+  assert_eq "$?" "0"
+  rm -rf "$tmp"
+}
+
 # 运行所有 test_* 函数
 for fn in $(declare -F | awk '{print $3}' | grep '^test_'); do "$fn"; done
 echo "----"; echo "PASS=$PASS FAIL=$FAIL"
