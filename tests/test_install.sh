@@ -214,6 +214,24 @@ test_version_warns_old() {
   rm -rf "$tmp"
 }
 
+test_uvenv_backup_on_rerun() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  # 首次安装无 .bak
+  assert_not_exists "$tmp/uv/uv.env.bak"
+  # 记录首次 uv.env 指纹
+  local h; h="$(md5sum "$tmp/uv/uv.env" | awk '{print $1}')"
+  # 重跑
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >"$tmp/out.log" 2>&1
+  # .bak 存在且内容为旧 uv.env
+  assert_exists "$tmp/uv/uv.env.bak"
+  assert_eq "$h" "$(md5sum "$tmp/uv/uv.env.bak" | awk '{print $1}')"
+  # 提示信息
+  assert_contains "$tmp/out.log" "uv.env.bak"
+  rm -rf "$tmp"
+}
+
 # 运行所有 test_* 函数
 for fn in $(declare -F | awk '{print $3}' | grep '^test_'); do "$fn"; done
 echo "----"; echo "PASS=$PASS FAIL=$FAIL"

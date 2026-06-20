@@ -61,6 +61,7 @@ uv run --python 3.12 -c "import sys; print(sys.version)"    # 4. 端到端
 ├── bin/uv               # uv 二进制
 ├── cache/               # 依赖缓存(可删,uv 重建)
 ├── python/              # 托管 Python 实际安装位置
+├── python-bin/          # python3.x 命令符号链接(可选启用)
 ├── python-cache/        # Python 归档缓存(可删)
 ├── python-mirror/       # file:// Python 构建镜像
 ├── tools/  tool-bin/    # uv tool install 的工具与入口
@@ -91,4 +92,7 @@ uv run --python 3.12 -c "import sys; print(sys.version)"    # 4. 端到端
 
 ## 八、更新
 
-用新迁移包重跑 `./install.sh` 即覆盖更新二进制与 `python-mirror/`、`local-pypi/`;`uv.env`、`.netrc` 保留你的定制(`.netrc` 已存在则跳过)。
+用新迁移包重跑 `./install.sh` 即更新二进制与 `python-mirror/`、`local-pypi/`(合并拷贝,迁移包中已删除的旧 wheel 可手动清理)。
+
+- `.netrc` 已存在则跳过,保留你的凭据。
+- `uv.env` 每次重生成(按 `--prefix` 更新 `UV_HOME` 默认值),旧版备份为 `uv.env.bak`。若你曾修改 `uv.env`(启用镜像 URL、启用 python-bin 等),请把定制合并到新 `uv.env`。

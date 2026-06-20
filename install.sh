@@ -46,6 +46,12 @@ if [[ -d "$FROM/python-mirror" ]]; then cp -r "$FROM/python-mirror/." "$PREFIX/p
 if [[ -d "$FROM/local-pypi"    ]]; then cp -r "$FROM/local-pypi/."    "$PREFIX/local-pypi/"; fi
 
 # 生成 uv.env(quoted heredoc 保持 $UV_HOME 等 source 时展开,仅占位符替换为绝对 prefix)
+# 重跑时备份旧 uv.env 为 uv.env.bak,提示用户合并定制
+# (uv.env 需按 --prefix 重生成 UV_HOME 默认值,不能像 .netrc 跳过)
+if [[ -f "$PREFIX/uv.env" ]]; then
+  cp "$PREFIX/uv.env" "$PREFIX/uv.env.bak"
+  echo "已备份旧 uv.env 为 uv.env.bak,请合并你的定制到新 uv.env"
+fi
 cat > "$PREFIX/uv.env" <<'UVENV'
 # ~/uv/uv.env — uv 离线统一目录激活文件
 # 要求:uv >= 0.11.16(用到 UV_NO_SYSTEM_CONFIG / UV_ASTRAL_MIRROR_URL)
