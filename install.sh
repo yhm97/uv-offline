@@ -23,3 +23,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 mkdir -p "$PREFIX"
+SUBDIRS=(bin cache python python-bin python-cache python-mirror tools tool-bin local-pypi conf)
+for d in "${SUBDIRS[@]}"; do
+  mkdir -p "$PREFIX/$d"
+done

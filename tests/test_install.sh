@@ -48,6 +48,17 @@ test_smoke() {
   rm -rf "$tmp"
 }
 
+test_subdirs() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  local d
+  for d in bin cache python python-bin python-cache python-mirror tools tool-bin local-pypi conf; do
+    assert_exists "$tmp/uv/$d"
+  done
+  rm -rf "$tmp"
+}
+
 # 运行所有 test_* 函数
 for fn in $(declare -F | awk '{print $3}' | grep '^test_'); do "$fn"; done
 echo "----"; echo "PASS=$PASS FAIL=$FAIL"
