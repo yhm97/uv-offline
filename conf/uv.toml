@@ -1,0 +1,24 @@
+# uv 配置文件 — 业务偏好
+#
+# 优先级:命令行 > 环境变量(UV_*) > 本文件(uv.toml)
+# 部署锚点(路径、隔离、离线开关)在 uv.env 中设置,此处只放业务偏好。
+# 以下均为注释模板,取消注释即生效。
+
+# ── 安装行为 ──────────────────────────────────────────────
+# link-mode = "copy"          # 复制而非硬链接(跨文件系统时需要)
+# compile-bytecode = true     # 安装后编译 .pyc(牺牲安装时间换启动时间)
+
+# ── 解析策略 ──────────────────────────────────────────────
+# resolution = "highest"      # 默认最高版本;可选 "lowest-direct" / "lowest"
+# prerelease = "if-necessary" # 预发布处理;可选 "allow" / "disallow"
+
+# ── 并发调优 ──────────────────────────────────────────────
+# concurrent-builds = 4
+# concurrent-downloads = 50
+# concurrent-installs = 4
+
+# ── 包源(启用内部镜像时取消注释,并注释 uv.env 的 UV_OFFLINE)──
+# [[index]]
+# name = "internal"
+# url = "https://internal-mirror/pypi/simple"
+# default = true

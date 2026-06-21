@@ -1,48 +1,55 @@
-# uv 离线统一目录(预置包)
+# uv 离线统一目录部署
 
-本目录含 `uv.env` 激活文件与 `mkdirs.sh` 目录创建脚本。git 不追踪空目录,clone 后需先跑 `mkdirs.sh` 补建子目录,再复制到 `~/uv`。
+预置 `uv.env`(部署锚点)与 `conf/uv.toml`(业务偏好),运行 `install.sh` 完成安装。
 
 ## 安装
 
-1. 创建子目录:
+1. 运行 `install.sh`(自动写死 UV_HOME、创建子目录、配置 bashrc):
    ```bash
-   cd uv-offline && ./mkdirs.sh
+   cd uv-offline && ./install.sh
    ```
 
-2. 复制到 `~/uv`:
+2. 往 `bin/` 放 uv 二进制:
+   - `github.com/astral-sh/uv` releases 下载对应架构包,解压取 `uv`、`uvx` 放入 `bin/`
+
+3. 往 `python-mirror/` 放 python-build-standalone:
+   - `github.com/astral-sh/python-build-standalone` releases 下载 `.tar.gz` 放入 `python-mirror/`
+
+4. 新开终端或 `source ~/.bashrc` 生效,验证:
    ```bash
-   cd .. && cp -r uv-offline ~/uv
+   uv --version
    ```
 
-3. `~/.bashrc` 末尾追加一行:
-   ```bash
-   [ -f "$HOME/uv/uv.env" ] && . "$HOME/uv/uv.env"
-   ```
+## 配置分工
 
-4. 验证:
-   ```bash
-   . ~/uv/uv.env && uv --version
-   ```
+| 文件 | 职责 | 内容 |
+|---|---|---|
+| `uv.env` | 部署锚点 | `UV_HOME`、PATH、目录变量、离线开关、隔离策略 |
+| `conf/uv.toml` | 业务偏好 | `link-mode`、`resolution`、`prerelease`、`index` 等 |
+
+优先级:命令行 > 环境变量(`UV_*`) > `uv.toml`。环境变量覆盖 toml 同名设置。
+
+## 自定义安装路径
+
+`install.sh` 自动把 `UV_HOME` 写死为脚本所在目录绝对路径。复制 `uv-offline` 到任意位置(如 `/opt/uv`),跑 `install.sh` 即可。
 
 ## 目录结构
 
 ```
-~/uv/
-├── bin/               # uv/uvx 二进制(待放入)
-├── cache/             # 依赖缓存(可删,uv 重建)
-├── python/            # 托管 Python 实际安装位置
-├── python-bin/        # python3.x 命令符号链接(可选启用)
-├── python-cache/      # Python 归档缓存(可删)
-├── python-mirror/     # file:// Python 构建镜像(待放入)
-├── tools/  tool-bin/  # uv tool install 的工具与入口
-├── local-pypi/        # 本地 PyPI find-links(待放入)
-├── conf/              # uv.toml、.netrc(待生成)
-└── uv.env             # 单一激活文件(source 即生效)
+uv-offline/              (= UV_HOME,install.sh 写死)
+├── install.sh           # 安装脚本
+├── uv.env               # 部署锚点(source 即生效)
+├── README.md
+├── conf/uv.toml         # 业务偏好
+├── bin/                 # uv/uvx 二进制(自行下载)
+├── cache/               # 依赖缓存(可删,uv 重建)
+├── python/              # 托管 Python 实际安装位置
+├── python-bin/          # python3.x 命令符号链接(可选启用)
+├── python-cache/        # Python 归档缓存(可删)
+├── python-mirror/       # file:// Python 构建镜像(自行下载)
+├── tools/  tool-bin/    # uv tool install 的工具与入口
+└── local-pypi/          # 本地 PyPI find-links
 ```
-
-## 自定义安装路径
-
-默认装到 `~/uv`(`uv.env` 中 `UV_HOME` 用 `$HOME` 自动展开)。若装到其他位置(如 `/opt/uv`),编辑 `uv.env` 首个 `UV_HOME` 行,把 `$HOME/uv` 改为目标绝对路径。
 
 ## cron 用法(cron 不读 bashrc,需显式 source)
 
@@ -52,6 +59,18 @@ SHELL=/bin/bash
 */5 * * * * . /root/uv/uv.env && uv pip install --offline -r /opt/app/reqs.txt
 ```
 
-## 后续准备(待补)
+## 切换到内部镜像(可选)
 
-`uv`/`uvx` 二进制、`python-mirror/`、`local-pypi/`、`conf/uv.toml`、`conf/.netrc` 的有网机器打包脚本后续开发。当前仅预置 `mkdirs.sh`(目录创建)、`uv.env`(激活文件)。
+1. 编辑 `uv.env`,注释 `export UV_OFFLINE=true`
+2. 取消注释并填入 `UV_DEFAULT_INDEX`、`UV_ASTRAL_MIRROR_URL`、`UV_INSTALLER_GITHUB_BASE_URL`
+3. 创建 `conf/.netrc` 填凭据(权限 600):
+   ```
+   machine internal-mirror.example.com
+     login <user>
+     password <token>
+   ```
+4. 或在 `conf/uv.toml` 的 `[[index]]` 段配置包源
+
+## 启用 python3.x 命令(可选)
+
+取消 `uv.env` 中 `python-bin` 三行成组注释(两个 `export` + 一条 `PATH` case)。
