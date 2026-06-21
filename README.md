@@ -13,6 +13,7 @@
 uv-offline-pkg/
 ├── install.sh          # 本仓库的 uv-offline/install.sh
 ├── uv                  # 目标架构 uv 二进制
+├── uvx                 # uvx 二进制(工具运行器,等价 uv tool run)
 ├── python-mirror/      # python-build-standalone .tar.gz
 └── local-pypi/         # 预下载 wheel(平铺)
 ```
@@ -20,7 +21,7 @@ uv-offline-pkg/
 | 项 | 来源 | 放入位置 |
 |---|---|---|
 | install.sh | 本仓库 `uv-offline/install.sh` | `install.sh` |
-| uv 二进制 | `github.com/astral-sh/uv` releases(**版本须 ≥ 0.11.16**,按架构选 `uv-x86_64-unknown-linux-gnu.tar.gz`,解压取 `uv`) | `uv` |
+| uv 二进制 | `github.com/astral-sh/uv` releases(**版本须 ≥ 0.11.16**,按架构选 `uv-x86_64-unknown-linux-gnu.tar.gz`,解压取 `uv` 和 `uvx`) | `uv`、`uvx` |
 | python-build-standalone | `github.com/astral-sh/python-build-standalone` releases(如 `cpython-3.12.4+20240713-x86_64-unknown-linux-gnu-install_only.tar.gz`) | `python-mirror/` |
 | PyPI wheel | `uv pip download -r reqs.txt --python-platform <arch> --python-version <ver> -d local-pypi/` | `local-pypi/` |
 

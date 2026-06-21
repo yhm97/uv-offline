@@ -273,6 +273,31 @@ test_uvenv_sourceable() {
   rm -rf "$tmp"
 }
 
+test_uvx_deployed() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"
+  # 额外创建 uvx(模拟从 Release 同时下载)
+  cat > "$tmp/pkg/uvx" <<'UVX'
+#!/usr/bin/env bash
+echo "uvx 0.11.16"
+UVX
+  chmod +x "$tmp/pkg/uvx"
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  assert_exists "$tmp/uv/bin/uvx"
+  assert_executable "$tmp/uv/bin/uvx"
+  assert_eq "$(cat "$tmp/uv/bin/uvx")" "$(cat "$tmp/pkg/uvx")"
+  rm -rf "$tmp"
+}
+
+test_uvx_not_required() {
+  local tmp; tmp="$(mktemp -d)"
+  setup_fixture "$tmp"   # 不带 uvx 的标准 fixture
+  "$tmp/pkg/install.sh" --prefix "$tmp/uv" --from "$tmp/pkg" >/dev/null 2>&1
+  assert_not_exists "$tmp/uv/bin/uvx"
+  assert_eq "$?" "0"
+  rm -rf "$tmp"
+}
+
 # 运行所有 test_* 函数
 for fn in $(declare -F | awk '{print $3}' | grep '^test_'); do "$fn"; done
 echo "----"; echo "PASS=$PASS FAIL=$FAIL"

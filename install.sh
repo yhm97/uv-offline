@@ -40,6 +40,10 @@ if [[ ! -f "$FROM/uv" ]]; then
   exit 1
 fi
 install -m 0755 "$FROM/uv" "$PREFIX/bin/uv"
+# uvx = uv tool run 的别名(官方 Release 中为独立文件),存在则部署,缺席则跳过
+if [[ -f "$FROM/uvx" ]]; then
+  install -m 0755 "$FROM/uvx" "$PREFIX/bin/uvx"
+fi
 
 # 复制离线源(目录缺失则跳过,不报错;用 if 守卫避免 set -e 下退出码 1)
 if [[ -d "$FROM/python-mirror" ]]; then cp -r "$FROM/python-mirror/." "$PREFIX/python-mirror/"; fi
