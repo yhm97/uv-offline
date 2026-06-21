@@ -4,7 +4,7 @@
 
 ## 安装
 
-1. 运行 `install.sh`(自动写死 UV_HOME、创建子目录、配置 bashrc):
+1. 运行 `install.sh`(自动写死 UV_HOME、配置 bashrc):
    ```bash
    cd uv-offline && ./install.sh
    ```
@@ -42,13 +42,10 @@ uv-offline/              (= UV_HOME,install.sh 写死)
 ├── README.md
 ├── conf/uv.toml         # 业务偏好
 ├── bin/                 # uv/uvx 二进制(自行下载)
-├── cache/               # 依赖缓存(可删,uv 重建)
-├── python/              # 托管 Python 实际安装位置
-├── python-bin/          # python3.x 命令符号链接(可选启用)
-├── python-cache/        # Python 归档缓存(可删)
 ├── python-mirror/       # file:// Python 构建镜像(自行下载)
-├── tools/  tool-bin/    # uv tool install 的工具与入口
-└── local-pypi/          # 本地 PyPI find-links
+├── cache/  python/  python-bin/  python-cache/
+├── tools/  tool-bin/  local-pypi/
+│                         # 其余目录由 uv 在使用时自动创建,无需预置
 ```
 
 ## cron 用法(cron 不读 bashrc,需显式 source)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# uv 离线部署安装脚本:写死 UV_HOME、创建目录、配置 bashrc
+# uv 离线部署安装脚本:写死 UV_HOME、配置 bashrc
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,14 +12,7 @@ fi
 sed -i "s|^UV_HOME=.*|UV_HOME=\"$DIR\"|" "$DIR/uv.env"
 echo "UV_HOME 已设为 $DIR"
 
-# 2. 创建子目录(git 不追踪空目录,clone 后需补建)
-SUBDIRS=(bin cache python python-bin python-cache python-mirror tools tool-bin local-pypi conf)
-for d in "${SUBDIRS[@]}"; do
-  mkdir -p "$DIR/$d"
-done
-echo "目录已创建"
-
-# 3. 配置 bashrc(防重复)
+# 2. 配置 bashrc(防重复)
 LINE="[ -f \"$DIR/uv.env\" ] && . \"$DIR/uv.env\""
 BASHRC="$HOME/.bashrc"
 touch "$BASHRC"
